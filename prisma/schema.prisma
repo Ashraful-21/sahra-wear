@@ -1,0 +1,658 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  CUSTOMER
+  ORDER_STAFF
+  MANAGER
+  SUPER_ADMIN
+}
+
+enum Emirate {
+  ABU_DHABI
+  DUBAI
+  SHARJAH
+  AJMAN
+  UMM_AL_QUWAIN
+  RAS_AL_KHAIMAH
+  FUJAIRAH
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentMethod {
+  CARD
+  APPLE_PAY
+  CASH_ON_DELIVERY
+  TABBY
+  TAMARA
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  RECEIVED
+  REFUNDED
+}
+
+enum CouponType {
+  PERCENTAGE
+  FIXED_FILS
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ---------------------------------------------------------------------------
+// Auth (Better Auth core + phoneNumber + admin plugin)
+// ---------------------------------------------------------------------------
+
+model User {
+  id                  String    @id @default(cuid())
+  name                String
+  email               String    @unique
+  emailVerified       Boolean   @default(false)
+  image               String?
+  phoneNumber         String?   @unique
+  phoneNumberVerified Boolean   @default(false)
+  // Better Auth admin plugin stores role string; values mirror UserRole enum
+  role                String    @default("customer")
+  banned              Boolean?  @default(false)
+  banReason           String?
+  banExpires          DateTime?
+  preferredLocale     String    @default("en")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  addresses     Address[]
+  cart          Cart?
+  orders        Order[]
+  returns       ReturnRequest[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
+
+  @@map("user")
+}
+
+model Session {
+  id             String   @id @default(cuid())
+  expiresAt      DateTime
+  token          String   @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  impersonatedBy String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---------------------------------------------------------------------------
+// Customer Addresses
+// ---------------------------------------------------------------------------
+
+model Address {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label        String?
+  fullName     String
+  phoneNumber  String
+  emirate      Emirate
+  city         String
+  area         String
+  street       String
+  building     String?
+  apartment    String?
+  postalCode   String?
+  deliveryNote String?
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@map("address")
+}
+
+// ---------------------------------------------------------------------------
+// Catalog (Bilingual EN / AR)
+// ---------------------------------------------------------------------------
+
+model Category {
+  id            String     @id @default(cuid())
+  slug          String     @unique
+  nameEn        String
+  nameAr        String
+  descriptionEn String?
+  descriptionAr String?
+  imageUrl      String?
+  parentId      String?
+  parent        Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children      Category[] @relation("CategoryTree")
+  sortOrder     Int        @default(0)
+  isActive      Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  products Product[]
+
+  @@index([parentId])
+  @@index([isActive, sortOrder])
+  @@map("category")
+}
+
+model Collection {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  nameEn        String
+  nameAr        String
+  descriptionEn String?
+  descriptionAr String?
+  imageUrl      String?
+  startsAt      DateTime?
+  endsAt        DateTime?
+  sortOrder     Int       @default(0)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  products ProductCollection[]
+
+  @@index([isActive, sortOrder])
+  @@map("collection")
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  nameEn        String
+  nameAr        String
+  descriptionEn String
+  descriptionAr String
+  materialEn    String?
+  materialAr    String?
+  careNotesEn   String?
+  careNotesAr   String?
+  categoryId    String
+  category      Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  isActive      Boolean  @default(true)
+  isFeatured    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  collections   ProductCollection[]
+  variants      ProductVariant[]
+  images        ProductImage[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
+  orderItems    OrderItem[]
+
+  @@index([categoryId])
+  @@index([isActive, isFeatured])
+  @@map("product")
+}
+
+model ProductCollection {
+  productId    String
+  collectionId String
+  sortOrder    Int        @default(0)
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([productId, collectionId])
+  @@index([collectionId])
+  @@map("product_collection")
+}
+
+model ProductVariant {
+  id                 String   @id @default(cuid())
+  productId          String
+  product            Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku                String   @unique
+  size               String
+  colorNameEn        String
+  colorNameAr        String
+  colorHex           String
+  // Prices stored as integer fils (1 AED = 100 fils), VAT-inclusive (5%)
+  priceFils          Int
+  compareAtPriceFils Int?
+  stockQty           Int      @default(0)
+  lowStockThreshold  Int      @default(3)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  images     ProductImage[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@unique([productId, size, colorNameEn])
+  @@index([productId, isActive])
+  @@map("product_variant")
+}
+
+model ProductImage {
+  id                 String          @id @default(cuid())
+  productId          String
+  product            Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId          String?
+  variant            ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  url                String
+  cloudinaryPublicId String?
+  altEn              String
+  altAr              String
+  sortOrder          Int             @default(0)
+  isPrimary          Boolean         @default(false)
+  createdAt          DateTime        @default(now())
+
+  @@index([productId, sortOrder])
+  @@index([variantId])
+  @@map("product_image")
+}
+
+// ---------------------------------------------------------------------------
+// Cart & Wishlist
+// ---------------------------------------------------------------------------
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String?    @unique
+  user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String?    @unique
+  couponId  String?
+  coupon    Coupon?    @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  items     CartItem[]
+
+  @@map("cart")
+}
+
+model CartItem {
+  id        String         @id @default(cuid())
+  cartId    String
+  cart      Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variantId String
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity  Int            @default(1)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([cartId, variantId])
+  @@index([variantId])
+  @@map("cart_item")
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@map("wishlist_item")
+}
+
+// ---------------------------------------------------------------------------
+// Coupons
+// ---------------------------------------------------------------------------
+
+model Coupon {
+  id                String     @id @default(cuid())
+  code              String     @unique
+  descriptionEn     String?
+  descriptionAr     String?
+  type              CouponType
+  // For PERCENTAGE: integer basis (e.g. 10 = 10%). For FIXED_FILS: integer fils.
+  value             Int
+  minOrderFils      Int?
+  maxDiscountFils   Int?
+  usageLimit        Int?
+  usageCount        Int        @default(0)
+  perUserLimit      Int?       @default(1)
+  startsAt          DateTime?
+  endsAt            DateTime?
+  isActive          Boolean    @default(true)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  carts  Cart[]
+  orders Order[]
+
+  @@index([isActive, code])
+  @@map("coupon")
+}
+
+// ---------------------------------------------------------------------------
+// Orders, Payments & Returns (all money in integer fils, AED)
+// ---------------------------------------------------------------------------
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique
+  userId          String?
+  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status          OrderStatus @default(PENDING)
+  currency        String      @default("AED")
+  // Prices shown to UAE customers include 5% VAT; vatFils stores the extracted VAT component
+  subtotalFils    Int
+  discountFils    Int         @default(0)
+  shippingFils    Int         @default(0)
+  vatFils         Int
+  totalFils       Int
+  couponId        String?
+  coupon          Coupon?     @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode      String?
+  // Immutable shipping address snapshot at order time
+  shippingName    String
+  shippingPhone   String
+  shippingEmirate Emirate
+  shippingCity    String
+  shippingArea    String
+  shippingStreet  String
+  shippingBuild   String?
+  shippingApt     String?
+  customerNote    String?
+  placedAt        DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  items    OrderItem[]
+  payments Payment[]
+  returns  ReturnRequest[]
+
+  @@index([userId])
+  @@index([status, placedAt])
+  @@map("order")
+}
+
+model OrderItem {
+  id             String          @id @default(cuid())
+  orderId        String
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variantId      String?
+  variant        ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  // Snapshots so historic orders stay accurate if catalog changes
+  productNameEn  String
+  productNameAr  String
+  sku            String
+  size           String
+  colorNameEn    String
+  colorNameAr    String
+  unitPriceFils  Int
+  quantity       Int
+  lineTotalFils  Int
+  createdAt      DateTime        @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_item")
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          String
+  providerReference String?       @unique
+  method            PaymentMethod
+  status            PaymentStatus @default(PENDING)
+  amountFils        Int
+  currency          String        @default("AED")
+  paidAt            DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+  @@map("payment")
+}
+
+model ReturnRequest {
+  id           String       @id @default(cuid())
+  returnNumber String       @unique
+  orderId      String
+  order        Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status       ReturnStatus @default(REQUESTED)
+  reason       String
+  staffNote    String?
+  refundFils   Int          @default(0)
+  requestedAt  DateTime     @default(now())
+  resolvedAt   DateTime?
+  updatedAt    DateTime     @updatedAt
+
+  @@index([orderId])
+  @@index([userId])
+  @@index([status])
+  @@map("return_request")
+}
+
+// ---------------------------------------------------------------------------
+// Homepage Banners (Admin-controlled merchandising)
+// ---------------------------------------------------------------------------
+
+model HomeBanner {
+  id                 String    @id @default(cuid())
+  titleEn            String
+  titleAr            String
+  subtitleEn         String?
+  subtitleAr         String?
+  ctaLabelEn         String?
+  ctaLabelAr         String?
+  ctaHref            String?
+  imageUrl           String
+  cloudinaryPublicId String?
+  sortOrder          Int       @default(0)
+  isActive           Boolean   @default(true)
+  startsAt           DateTime?
+  endsAt             DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("home_banner")
+}
+
+// ---------------------------------------------------------------------------
+// Reviews
+// ---------------------------------------------------------------------------
+
+model Review {
+  id               String       @id @default(cuid())
+  productId        String
+  product          Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating           Int
+  title            String?
+  body             String
+  verifiedPurchase Boolean      @default(false)
+  status           ReviewStatus @default(PENDING)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@unique([productId, userId])
+  @@index([productId, status])
+  @@map("review")
+}
+
+// ---------------------------------------------------------------------------
+// Growth & Retention Features (Phase 8)
+// ---------------------------------------------------------------------------
+
+model FlashSale {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  titleEn     String
+  titleAr     String
+  discountPct Int
+  startsAt    DateTime
+  endsAt      DateTime
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive, startsAt, endsAt])
+  @@map("flash_sale")
+}
+
+model BundleOffer {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  titleEn       String
+  titleAr       String
+  descriptionEn String
+  descriptionAr String
+  discountPct   Int
+  productSlugs  String[]
+  imageUrl      String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("bundle_offer")
+}
+
+model BackInStockAlert {
+  id          String    @id @default(cuid())
+  variantId   String
+  email       String?
+  phoneNumber String?
+  notifiedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([variantId, notifiedAt])
+  @@map("back_in_stock_alert")
+}
+
+model ShopTheLook {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  titleEn       String
+  titleAr       String
+  descriptionEn String?
+  descriptionAr String?
+  imageUrl      String
+  productSlugs  String[]
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  @@map("shop_the_look")
+}
+
+model RewardLedger {
+  id          String   @id @default(cuid())
+  userId      String
+  pointsDelta Int
+  reason      String
+  orderNumber String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@map("reward_ledger")
+}
+
+model Referral {
+  id            String   @id @default(cuid())
+  referrerId    String
+  code          String   @unique
+  referredEmail String?
+  rewardPoints  Int      @default(100)
+  status        String   @default("PENDING")
+  createdAt     DateTime @default(now())
+
+  @@index([referrerId])
+  @@map("referral")
+}
+
+model GiftCard {
+  id                 String    @id @default(cuid())
+  code               String    @unique
+  initialBalanceFils Int
+  balanceFils        Int
+  currency           String    @default("AED")
+  recipientEmail     String?
+  expiresAt          DateTime?
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([code, isActive])
+  @@map("gift_card")
+}
