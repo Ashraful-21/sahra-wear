@@ -2,13 +2,15 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Container } from "@/components/ui/container";
 import { getServerSession } from "@/features/auth/lib/guards";
 import { Link } from "@/i18n/navigation";
+import { isStaffRole } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { formatAedFromFils } from "@/lib/utils";
 
 export default async function AccountPage() {
-  const [localeRaw, t] = await Promise.all([
+  const [localeRaw, t, tAuth] = await Promise.all([
     getLocale(),
     getTranslations("account"),
+    getTranslations("auth"),
   ]);
   const locale = localeRaw === "ar" ? "ar" : "en";
 
@@ -64,13 +66,23 @@ export default async function AccountPage() {
 
   return (
     <Container className="space-y-10 py-12 sm:py-16">
-      <header className="border-b border-border pb-6">
-        <h1 className="font-serif text-4xl font-medium text-espresso">
-          {t("title")}
-        </h1>
-        <p className="mt-2 text-sm text-espresso-soft">
-          {t("welcome", { name: session.user.name || session.user.email })}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div>
+          <h1 className="font-serif text-4xl font-medium text-espresso">
+            {t("title")}
+          </h1>
+          <p className="mt-2 text-sm text-espresso-soft">
+            {t("welcome", { name: session.user.name || session.user.email })}
+          </p>
+        </div>
+        {isStaffRole(session.user.role) ? (
+          <a
+            href="/admin"
+            className="inline-flex h-10 items-center rounded-sm bg-espresso px-5 text-xs font-semibold uppercase tracking-wider text-warm-white hover:bg-terracotta"
+          >
+            {tAuth("adminPanel")}
+          </a>
+        ) : null}
       </header>
 
       <section className="space-y-4">

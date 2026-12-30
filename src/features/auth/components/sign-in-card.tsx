@@ -1,9 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { isStaffRole } from "@/lib/permissions";
 import { useRouter } from "@/i18n/navigation";
 
 type AuthMode = "phone" | "email";
@@ -11,6 +13,8 @@ type AuthMode = "phone" | "email";
 export function SignInCard() {
   const t = useTranslations("auth");
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
   const [mode, setMode] = useState<AuthMode>("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -77,8 +81,15 @@ export function SignInCard() {
       if (res.error) {
         setError(res.error.message ?? t("errorGeneric"));
       } else {
-        router.push("/");
-        router.refresh();
+        const userRole = (res.data?.user as { role?: string } | undefined)?.role;
+        if (nextPath && nextPath.startsWith("/")) {
+          window.location.href = nextPath;
+        } else if (isStaffRole(userRole)) {
+          window.location.href = "/admin";
+        } else {
+          router.push("/account");
+          router.refresh();
+        }
       }
     } catch {
       setError(t("errorGeneric"));
