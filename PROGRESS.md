@@ -82,6 +82,15 @@ Status: **Completed** (verified with Prisma validate/generate, typecheck, lint, 
 - Added server-side calculations (`src/features/growth/lib/growth.ts`), demo data (`demo-growth.ts`), and APIs: `/api/growth/back-in-stock`, `/api/growth/gift-cards`, `/api/growth/abandoned-cart` (manager/super_admin protected)
 - Added bilingual UI: `FlashSaleBanner` (live countdown), `BundleOffersSection`, `ShopTheLookSection` on Home Page, and dedicated `/[locale]/rewards` page with **Gift Card Balance Checker** (`SAHRA-GIFT-2026` demo)
 
+## Phase 10: Easier Shopping (Mobile UX, Quick Add, Reorder & Fuzzy Search)
+Status: **Completed** (verified with typecheck, lint, tests, and build)
+
+- **Mobile Bottom Navigation** (`src/features/layout/components/bottom-nav.tsx`): fixed bottom bar on mobile (`Home`, `Shop`, `Search`, `Bag` with live badge, `Account`); WhatsApp button lifted to avoid overlap
+- **Quick Add** on every `ProductCard` (`src/features/catalog/components/product-card.tsx`): 1-tap add default in-stock variant to bag
+- **One-Tap Reorder** (`src/features/orders/components/reorder-button.tsx`): wired onto customer order detail page
+- **Typo-Tolerant Bilingual Search** (`src/features/catalog/lib/fuzzy-search.ts`): English Levenshtein typo tolerance (`abya`, `kandora`, `sheila`) + Arabic normalization (`ة/ه`, `أ/إ/آ/ا`, `ى/ي`)
+- **Pre-Checkout Clarity**: Delivery rates/ETA (`AED 20 / 30 / Free over AED 300 • 1–3 days`) and 14-day return policy displayed directly on PDP
+
 ### Pending Live DB Steps
 Once PostgreSQL is running and `.env` is populated from `.env.example`:
 ```bash

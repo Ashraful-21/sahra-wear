@@ -46,9 +46,10 @@ export default async function ProductPage({
 }: {
   params: Promise<{ locale: string; slug: string }>;
 }) {
-  const [{ locale, slug }, t] = await Promise.all([
+  const [{ locale, slug }, t, tAccount] = await Promise.all([
     params,
     getTranslations("product"),
+    getTranslations("account"),
   ]);
 
   const detail = await getProductDetailBySlug(slug);
@@ -110,6 +111,18 @@ export default async function ProductPage({
           <VariantSelector variants={product.variants} />
 
           <WishlistButton productId={product.id} />
+
+          <div className="space-y-1.5 rounded-sm border border-border bg-sand-light/60 p-4 text-xs text-espresso-soft">
+            <p className="font-medium text-espresso">
+              {tAccount("deliverySummary")}
+            </p>
+            <p>
+              {tAccount("returnsPolicyShort")}{" "}
+              <Link href="/info/returns" className="text-terracotta hover:underline">
+                {t("viewFullDetails")}
+              </Link>
+            </p>
+          </div>
 
           <div className="space-y-4 border-t border-border pt-6 text-sm leading-relaxed text-espresso-soft">
             <p>{description}</p>

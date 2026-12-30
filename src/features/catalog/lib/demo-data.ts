@@ -3,6 +3,7 @@ import {
   type CatalogFilterParams,
   type ProductCardDto,
 } from "./filters";
+import { fuzzyMatchesFields } from "./fuzzy-search";
 
 export interface DemoCategory {
   id: string;
@@ -1440,16 +1441,16 @@ export function filterDemoProducts(filters: CatalogFilterParams) {
   }
 
   if (filters.q) {
-    const q = filters.q.toLowerCase();
-    list = list.filter(
-      (p) =>
-        p.nameEn.toLowerCase().includes(q) ||
-        p.nameAr.toLowerCase().includes(q) ||
-        p.descriptionEn.toLowerCase().includes(q) ||
-        p.descriptionAr.toLowerCase().includes(q) ||
-        p.categoryNameEn.toLowerCase().includes(q) ||
-        p.categoryNameAr.toLowerCase().includes(q) ||
-        p.variants.some((v) => v.sku.toLowerCase().includes(q)),
+    list = list.filter((p) =>
+      fuzzyMatchesFields(filters.q!, [
+        p.nameEn,
+        p.nameAr,
+        p.descriptionEn,
+        p.descriptionAr,
+        p.categoryNameEn,
+        p.categoryNameAr,
+        ...p.variants.map((v) => v.sku),
+      ]),
     );
   }
 

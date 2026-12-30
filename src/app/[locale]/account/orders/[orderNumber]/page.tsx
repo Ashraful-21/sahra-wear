@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/container";
 import { ReturnRequestForm } from "@/features/account/components/return-request-form";
 import { getServerSession } from "@/features/auth/lib/guards";
+import { ReorderButton } from "@/features/orders/components/reorder-button";
 import { ORDER_TIMELINE_STEPS } from "@/features/orders/lib/transitions";
 import { Link } from "@/i18n/navigation";
 import { isStaffRole } from "@/lib/permissions";
@@ -55,12 +56,20 @@ export default async function AccountOrderDetailPage({
             {formatAedFromFils(order.totalFils, locale)} • {order.status}
           </p>
         </div>
-        <Link
-          href={`/account/orders/${order.orderNumber}/invoice`}
-          className="inline-flex h-10 items-center rounded-sm border border-espresso/30 px-4 text-xs font-medium text-espresso hover:bg-sand-light"
-        >
-          {t("vatInvoice")}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <ReorderButton
+            items={order.items.map((item) => ({
+              variantId: item.variantId,
+              quantity: item.quantity,
+            }))}
+          />
+          <Link
+            href={`/account/orders/${order.orderNumber}/invoice`}
+            className="inline-flex h-9 items-center rounded-sm border border-espresso/30 px-4 text-xs font-medium text-espresso hover:bg-sand-light"
+          >
+            {t("vatInvoice")}
+          </Link>
+        </div>
       </header>
 
       <div className="grid grid-cols-5 gap-2">

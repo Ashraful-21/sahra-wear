@@ -8,21 +8,23 @@
     "tagline": "Modern desert luxury crafted for everyday grace.",
     "vatNote": "AED • All prices include 5% VAT"
   },
-  "nav": {
-    "women": "Women",
-    "men": "Men",
-    "kids": "Kids",
-    "accessories": "Accessories",
-    "collections": "Collections",
-    "sale": "Sale",
-    "search": "Search",
-    "account": "Account",
-    "bag": "Bag",
-    "menu": "Open menu",
-    "closeMenu": "Close menu",
-    "switchLanguage": "العربية",
-    "switchLanguageLabel": "Switch language to Arabic"
-  },
+    "nav": {
+      "women": "Women",
+      "men": "Men",
+      "kids": "Kids",
+      "accessories": "Accessories",
+      "collections": "Collections",
+      "sale": "Sale",
+      "search": "Search",
+      "account": "Account",
+      "bag": "Bag",
+      "home": "Home",
+      "shop": "Shop",
+      "menu": "Open menu",
+      "closeMenu": "Close menu",
+      "switchLanguage": "العربية",
+      "switchLanguageLabel": "Switch language to Arabic"
+    },
   "categories": {
     "title": "Shop by Department",
     "subtitle": "Timeless silhouettes for women, men, kids, and curated finishing touches.",
@@ -76,7 +78,7 @@
     "newsletterSuccess": "Thank you for subscribing to Sahra Wear updates.",
     "newsletterError": "Please enter a valid email address."
   },
-  "catalog": {
+    "catalog": {
     "filters": "Filters",
     "clearFilters": "Clear all",
     "applyFilters": "Apply",
@@ -95,6 +97,7 @@
     "emptyTitle": "No matching products",
     "emptyDescription": "Try adjusting your filters or browse another category.",
     "quickView": "Quick view",
+    "quickAdd": "Quick add",
     "saleBadge": "Sale",
     "outOfStock": "Out of stock",
     "lowStock": "Only {count} left",
@@ -251,7 +254,11 @@
     "status": "Status",
     "paymentMethod": "Payment",
     "courierNote": "Direct UAE Delivery (COD / Contact Confirmation)",
-    "needHelp": "Need help? Contact us"
+    "needHelp": "Need help? Contact us",
+    "reorder": "Reorder in 1 tap",
+    "reordering": "Adding…",
+    "deliverySummary": "AED 20 (Dubai/Sharjah/Ajman) • AED 30 other emirates • Free over AED 300 • 1–3 days",
+    "returnsPolicyShort": "14-day easy exchange & return policy."
   },
   "states": {
     "loading": "Loading Sahra Wear…",

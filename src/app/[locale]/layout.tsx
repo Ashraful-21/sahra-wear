@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { StoreAnalytics } from "@/components/analytics/store-analytics";
 import { CartDrawer } from "@/features/cart/components/cart-drawer";
 import { CartProvider } from "@/features/cart/components/cart-provider";
+import { BottomNav } from "@/features/layout/components/bottom-nav";
 import { SiteFooter } from "@/features/layout/components/site-footer";
 import { SiteHeader } from "@/features/layout/components/site-header";
 import { WhatsAppButton } from "@/features/layout/components/whatsapp-button";
@@ -75,7 +76,7 @@ export default async function LocaleLayout({
       dir={dir}
       className={`${cormorant.variable} ${inter.variable} ${tajawal.variable}`}
     >
-      <body className="flex min-h-screen flex-col bg-warm-white text-espresso antialiased">
+      <body className="flex min-h-screen flex-col bg-warm-white pb-16 text-espresso antialiased lg:pb-0">
         <NextIntlClientProvider messages={messages}>
           <CartProvider>
             <SiteHeader />
@@ -83,6 +84,7 @@ export default async function LocaleLayout({
             <SiteFooter />
             <CartDrawer />
             <WhatsAppButton />
+            <BottomNav />
           </CartProvider>
         </NextIntlClientProvider>
         <StoreAnalytics />

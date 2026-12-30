@@ -1,8 +1,9 @@
 "use client";
 
-import { Eye } from "lucide-react";
+import { Eye, ShoppingBag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
+import { useCart } from "@/features/cart/components/cart-provider";
 import { Link } from "@/i18n/navigation";
 import { formatAedFromFils } from "@/lib/utils";
 import type { ProductCardDto } from "../lib/filters";
@@ -15,6 +16,7 @@ interface ProductCardProps {
 export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const locale = useLocale() === "ar" ? "ar" : "en";
   const t = useTranslations("catalog");
+  const { addItem, loading } = useCart();
 
   const name = locale === "ar" ? product.nameAr : product.nameEn;
   const alt =
@@ -22,6 +24,8 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const onSale =
     product.compareAtPriceFils !== null &&
     product.compareAtPriceFils > product.minPriceFils;
+  const defaultVariant =
+    product.variants.find((v) => v.stockQty > 0) ?? product.variants[0];
 
   return (
     <article className="group flex h-full flex-col">
@@ -54,16 +58,29 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           </span>
         ) : null}
 
-        {onQuickView ? (
-          <button
-            type="button"
-            onClick={() => onQuickView(product)}
-            className="absolute inset-x-3 bottom-3 inline-flex h-9 items-center justify-center gap-1.5 rounded-sm bg-warm-white/95 text-xs font-medium text-espresso opacity-100 shadow-sm transition-all hover:bg-espresso hover:text-warm-white lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
-          >
-            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t("quickView")}</span>
-          </button>
-        ) : null}
+        <div className="absolute inset-x-2.5 bottom-2.5 flex gap-1.5 opacity-100 transition-all lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100">
+          {defaultVariant && defaultVariant.stockQty > 0 ? (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void addItem(defaultVariant.id, 1)}
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-sm bg-espresso text-[11px] font-medium text-warm-white shadow-sm transition-colors hover:bg-terracotta disabled:opacity-50"
+            >
+              <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("quickAdd")}</span>
+            </button>
+          ) : null}
+          {onQuickView ? (
+            <button
+              type="button"
+              aria-label={t("quickView")}
+              onClick={() => onQuickView(product)}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-warm-white/95 text-espresso shadow-sm transition-colors hover:bg-sand"
+            >
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className="mt-3 flex flex-1 flex-col justify-between gap-1.5">
